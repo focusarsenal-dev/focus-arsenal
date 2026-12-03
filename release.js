@@ -28,22 +28,53 @@ const box=document.createElement('section');box.dataset.page='record';box.hidden
 box.innerHTML=`<h2>設定</h2>
   <button class="sub" id="sfxBtn"></button> <button class="sub" id="helpBtn">遊び方</button>
   <h2 style="margin-top:12px">セーブ</h2>
-  <div class="small">遊んだ内容はこの端末のブラウザに自動で保存されます。消えた時や機種変更に備えて、セーブデータを書き出せます。</div>
-  <button class="sub" id="exportBtn">セーブする</button> <button class="sub" id="importBtn">ロードする</button>
-  <textarea id="saveText" rows="3" style="width:100%;box-sizing:border-box"></textarea>
-  <div id="saveMsg" class="small"></div>
+  <div id="saveState"></div>
+  <div class="small">操作するたびに自動で保存されます。ボタンを押す必要はありません。</div>
+  <details style="margin-top:8px"><summary>機種変更・別の端末への引き継ぎ</summary>
+    <div class="small">保存先は、この端末のこのブラウザです。別の端末やブラウザには自動で移りません。移す時は、コードをコピーして移動先で読み込んでください。</div>
+    <button class="sub" id="exportBtn">引き継ぎコードをコピー</button>
+    <textarea id="saveText" rows="3" style="width:100%;box-sizing:border-box"></textarea>
+    <button class="sub" id="importBtn">コードを読み込む</button>
+    <div id="saveMsg" class="small"></div>
+  </details>
   <div class="small" id="privacy" style="margin-top:10px">持ち物などを外部へ送ることはありません。「順位をXに投稿」を押した時だけ、投稿画面が開きます。対戦相手と順位はすべてCPUです。課金はありません。</div>`;
 document.querySelector('details[data-page]').before(box);
 const sfxLabel=()=>$('sfxBtn').textContent=sfx?'効果音:オン':'効果音:オフ';
 $('sfxBtn').onclick=()=>{sfx=!sfx;localStorage.setItem(SFX,sfx?'on':'off');sfxLabel()};sfxLabel();
-$('exportBtn').onclick=()=>{$('saveText').value=JSON.stringify(s);$('saveText').select();$('saveMsg').textContent='この文字列を全部コピーして、メモなどに残してください'};
+$('exportBtn').onclick=()=>{
+  $('saveText').value=JSON.stringify(s);$('saveText').select();
+  const manual=()=>$('saveMsg').textContent='下の文字を全部コピーしてください';
+  if(navigator.clipboard)navigator.clipboard.writeText($('saveText').value).then(()=>$('saveMsg').textContent='コピーしました',manual);
+  else manual();
+};
 $('importBtn').onclick=()=>{
   let o=null;try{o=cleanSave(JSON.parse($('saveText').value))}catch(e){}
-  if(!o){$('saveMsg').textContent='読み込めないセーブデータです';return}
-  if(!confirm('今のデータをセーブデータの内容で置き換えます。よいですか?'))return;
-  s=o;render();$('saveMsg').textContent='ロードしました';
+  if(!o){$('saveMsg').textContent='読み込めないコードです';return}
+  if(!confirm('今のデータをコードの内容で置き換えます。よいですか?'))return;
+  s=o;render();$('saveMsg').textContent='読み込みました';
 };
 
+/* ---- 自動セーブの確認 ---- */
+// 保存できたかを毎回読み戻して確かめる。できない時は画面の上に出す
+const warn=document.createElement('div');warn.id='saveWarn';
+warn.style.cssText='border:3px solid #ffd700;padding:8px;margin:8px 0';warn.hidden=true;
+document.querySelector('h1').after(warn);
+const inApp=/ Line\/|Instagram|FBAN|FBAV|Twitter/i.test(navigator.userAgent);
+const check=()=>{
+  let ok=false;try{ok=localStorage.getItem(KEY)===JSON.stringify(s)}catch(e){}
+  $('saveState').textContent=ok?'✔ 自動セーブ中':'セーブできていません';
+  warn.textContent=!ok?'この画面ではセーブできません。SafariやChromeで開き直してください(プライベートモードは使わないでください)。'
+    :inApp?'アプリ内の画面で開いています。記録が引き継がれないので、SafariやChromeで開いてください。':'';
+  warn.hidden=!warn.textContent;
+};
+const drawn=render;
+render=function(){drawn();check()};
+// 画面を閉じる・隠す時にも保存する
+const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}};
+addEventListener('pagehide',keep);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')keep()});
+// 容量不足の時にブラウザが勝手に消さないよう頼む
+if(location.protocol==='https:'&&navigator.storage&&navigator.storage.persist&&!/Firefox/.test(navigator.userAgent))navigator.storage.persist().catch(()=>{});
 /* ---- はじめての説明 ---- */
 const PAGES=[
   ['集中して券を集める','30分集中するごとにガチャ券が1枚。毎日開くと連続ログインでも券がもらえます。最初の10連ぶんは配布済みです。'],
@@ -66,7 +97,11 @@ if(!dev){
   $('sample').closest('label').querySelector('input').checked=false;
   document.querySelector('h1').nextElementSibling.nextElementSibling.textContent='対戦相手と順位はすべてCPUです。';
 }
-if(window.PORTAL){$('share').remove()}
+if(window.PORTAL){ // 掲載サイト版:投稿ボタンと「試作」の表示を出さない
+  $('share').remove();document.title='Focus Arsenal';
+  document.querySelector('h1').parentNode.querySelectorAll(':scope>div.small').forEach(d=>{if(/試作|CPU/.test(d.textContent))d.remove()});
+  $('privacy').textContent='持ち物などを外部へ送ることはありません。対戦相手と順位はすべてCPUです。課金はありません。';
+}
 if(!window.PORTAL&&'serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 render();

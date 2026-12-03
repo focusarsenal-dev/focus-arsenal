@@ -2,6 +2,7 @@
 (function(){
 const KEY2='hosuOnline';
 const cfg=window.ONLINE||{}, base=String(cfg.url||'').replace(/\/+$/,''), ready=!!(base&&cfg.key);
+if(window.PORTAL&&!ready)return; // 掲載サイト版では「準備中」の欄を出さない
 let me=null;
 try{me=JSON.parse(localStorage.getItem(KEY2))}catch(e){}
 const keep=()=>localStorage.setItem(KEY2,JSON.stringify(me));

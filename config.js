@@ -4,3 +4,5 @@
 window.ONLINE={url:'',key:''};
 // 掲載サイト(CrazyGamesなど)に出す版では true
 window.PORTAL=false;
+// 動画でガチャ券の欄。本物の広告につなぐまでは false
+window.ADS=false;

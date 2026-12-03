@@ -1,7 +1,7 @@
 // 動画を見るとガチャ券1枚(1日5回まで)。本物の広告はまだ無く、仮の画面を出す。
 // 広告サービスにつなぐ時は window.showRewardedAd を差し替える(最後まで見たら true を返す)
 (function(){
-if(window.PORTAL)return; // 掲載サイトでは自前の広告画面を出せない
+if(window.PORTAL||!window.ADS)return; // 掲載サイトでは自前の広告画面を出せない。ADSがfalseの間は欄ごと出さない
 const DAY_CAP=5, SECONDS=15;
 const screen=document.createElement('div');screen.id='ad';screen.hidden=true;
 screen.style.cssText='position:fixed;inset:0;background:#000;z-index:11;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:20px';
