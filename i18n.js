@@ -3,7 +3,8 @@
 const KEY='hosuLang';
 const q=new URLSearchParams(location.search).get('lang');
 if(q==='ja'||q==='en')localStorage.setItem(KEY,q);
-const LANG=localStorage.getItem(KEY)||((navigator.language||'ja').startsWith('ja')?'ja':'en');
+// 掲載サイト版は、切り替えるまで英語で始める
+const LANG=localStorage.getItem(KEY)||(!window.PORTAL&&(navigator.language||'ja').startsWith('ja')?'ja':'en');
 window.LANG=LANG;
 
 const sw=document.createElement('button');sw.className='sub';sw.id='langBtn';sw.translate=false;
